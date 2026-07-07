@@ -1,0 +1,78 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: knoa-web
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: mysql://knoa:knoa_local_password@mysql:3306/knowledge_workbench
+      QDRANT_URL: http://qdrant:6333
+      REDIS_URL: redis://redis:6379
+      FILE_STORAGE_PATH: /app/storage
+      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-chat}
+      DOCUMENT_CLEANING_TIMEOUT_MS: ${DOCUMENT_CLEANING_TIMEOUT_MS:-300000}
+      ALIYUN_DASHSCOPE_API_KEY: ${ALIYUN_DASHSCOPE_API_KEY:-}
+      ALIYUN_EMBEDDING_URL: ${ALIYUN_EMBEDDING_URL:-https://dashscope.aliyuncs.com/compatible-mode/v1/embeddings}
+      ALIYUN_EMBEDDING_MODEL: ${ALIYUN_EMBEDDING_MODEL:-text-embedding-v4}
+      ALIYUN_EMBEDDING_DIMENSIONS: ${ALIYUN_EMBEDDING_DIMENSIONS:-1024}
+      SEMANTIC_SEARCH_TOP_K: ${SEMANTIC_SEARCH_TOP_K:-30}
+      SEMANTIC_SEARCH_MAX_RESULTS: ${SEMANTIC_SEARCH_MAX_RESULTS:-10}
+      SEMANTIC_SEARCH_MIN_SCORE: ${SEMANTIC_SEARCH_MIN_SCORE:-0.4}
+    volumes:
+      - web_storage:/app/storage
+    ports:
+      - "3000:3000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+      redis:
+        condition: service_started
+
+  mysql:
+    image: mysql:8.4
+    container_name: knoa-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: knowledge_workbench
+      MYSQL_USER: knoa
+      MYSQL_PASSWORD: knoa_local_password
+      MYSQL_ROOT_PASSWORD: root_local_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot_local_password"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: knoa-qdrant
+    restart: unless-stopped
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+
+  redis:
+    image: redis:7-alpine
+    container_name: knoa-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+volumes:
+  web_storage:
+  mysql_data:
+  qdrant_data:
+  redis_data:

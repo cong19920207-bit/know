@@ -1,0 +1,1223 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum ProjectStage {
+  PLANNING
+  DEVELOPING
+  LIVE
+  ITERATING
+  ARCHIVED
+}
+
+enum RequirementStatus {
+  BACKLOG
+  PLANNED
+  IN_PROGRESS
+  DONE
+  ARCHIVED
+}
+
+enum PrdStatus {
+  DRAFT
+  REVIEWING
+  CONFIRMED
+  ARCHIVED
+}
+
+enum RequirementAnalysisStatus {
+  DRAFT
+  NEEDS_INPUT
+  INFO_CONFIRMED
+  FRAMEWORK_GENERATED
+  FRAMEWORK_CONFIRMED
+  BUSINESS_LOGIC_GENERATED
+  MINDMAP_GENERATED
+  PROTOTYPE_PROMPT_GENERATED
+  READY_FOR_ARCHIVE
+}
+
+enum RequirementAnalysisArtifactType {
+  FRAMEWORK
+  MINDMAP
+  BUSINESS_LOGIC
+  PROTOTYPE_PROMPT
+}
+
+enum RequirementClarificationSessionStatus {
+  DRAFT
+  CONTEXT_READY
+  ASKING
+  SYNTHESIZING
+  DECISION_REVIEW
+  PRD_DRAFT_CREATED
+  ARCHIVED
+}
+
+enum RequirementClarificationReadinessStatus {
+  NEEDS_CONTEXT
+  NEEDS_EVIDENCE
+  NEEDS_CLARIFICATION
+  BLOCKED_BY_CONFLICT
+  READY_FOR_SYNTHESIS
+  READY_FOR_PRD
+  EXPERIMENT_FIRST
+  NOT_RECOMMENDED
+}
+
+enum RequirementClarificationSlotStatus {
+  MISSING
+  PARTIAL
+  CONFIRMED
+  CONFLICTED
+  NOT_APPLICABLE
+}
+
+enum RequirementClarificationTurnRole {
+  SYSTEM
+  ASSISTANT
+  USER
+}
+
+enum RequirementDecision {
+  DO
+  PAUSE
+  EVIDENCE_NEEDED
+  EXPERIMENT_FIRST
+  REJECT
+}
+
+enum RequirementDecisionPackageStatus {
+  DRAFT
+  CONFIRMED
+  ARCHIVED
+}
+
+enum RequirementClarificationConflictLevel {
+  BLOCKING
+  NON_BLOCKING
+}
+
+enum PrototypeTool {
+  CURSOR
+  FIGMA
+  MODAO
+}
+
+enum DocumentStatus {
+  UPLOADED
+  PARSING
+  PARSED
+  CLEANING
+  REVIEW_REQUIRED
+  CLEANED
+  INDEXING
+  READY
+  FAILED
+}
+
+enum VectorIndexStatus {
+  PENDING
+  INDEXING
+  INDEXED
+  FAILED
+}
+
+enum CandidateStatus {
+  PENDING_CONFIRM
+  CONFIRMED
+  HISTORICAL_REFERENCE
+  DEPRECATED
+}
+
+enum KnowledgeType {
+  BUSINESS_RULE
+  PRODUCT_FEATURE
+  PROCESS
+  TERM
+  CONSTRAINT
+  DECISION
+  OTHER
+}
+
+enum KnowledgeStatus {
+  PENDING_CONFIRM
+  CONFIRMED
+  HISTORICAL_REFERENCE
+  DEPRECATED
+}
+
+enum ChangeType {
+  ADD
+  MODIFY
+  REPLACE
+  DEPRECATE
+  RESTORE
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ConflictStatus {
+  OPEN
+  RESOLVED_KEEP_CURRENT
+  RESOLVED_ACCEPT_NEW
+  RESOLVED_MANUAL
+}
+
+enum UserSampleType {
+  END_USER
+  CUSTOMER
+  DECISION_MAKER
+  OPERATOR
+  OPERATION_TARGET
+  AFFECTED_USER
+}
+
+enum RawMaterialType {
+  INTERVIEW
+  SURVEY
+  SUPPORT_TICKET
+  OPERATION_NOTE
+  SALES_FEEDBACK
+  BEHAVIOR_EXPORT
+  OTHER
+}
+
+enum SegmentSource {
+  MANUAL
+  RULE
+  STATIC_SAMPLE
+  LLM_CLUSTER
+  ALGORITHM_CANDIDATE
+}
+
+enum UserInsightStatus {
+  DRAFT
+  NEEDS_REVIEW
+  CONFIRMED
+  ARCHIVED
+}
+
+enum UserInsightLlmTaskType {
+  SEGMENT_SUGGESTION
+  CLUSTERING
+  PROFILE_GENERATION
+  ROLE_GENERATION
+  ROLE_SIMULATION
+}
+
+enum EvidenceKind {
+  FACT
+  QUOTE
+  DATA
+  OPINION
+  ASSUMPTION
+  UNKNOWN
+}
+
+enum SegmentationRelationType {
+  EXCLUSIVE
+  OVERLAPPING
+  MATRIX
+}
+
+enum SegmentAssignmentSource {
+  MANUAL
+  RULE
+  LLM
+  IMPORT
+}
+
+enum UserProfileType {
+  RESEARCH
+  OPERATION
+  DECISION_MAKER
+  OPERATOR
+  AFFECTED_USER
+}
+
+enum SimulatedRoleType {
+  TYPICAL_ROLE
+  EDGE_ROLE
+  NEGATIVE_ROLE
+  DECISION_ROLE
+}
+
+model Project {
+  id          String      @id @default(cuid())
+  name        String
+  type        String?
+  description String?     @db.Text
+  targetUsers String?     @db.Text
+  stage       ProjectStage @default(PLANNING)
+  archivedAt  DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  documents   Document[]
+  requirements Requirement[]
+  requirementAnalyses RequirementAnalysis[]
+  modules     ProjectModule[]
+  prds        PrdDocument[]
+  chunks      DocumentChunk[]
+  candidates  CandidateKnowledge[]
+  knowledge   Knowledge[]
+  changeSets  KnowledgeChangeSet[]
+  testCases   RetrievalTestCase[]
+  chatSessions KnowledgeChatSession[]
+  userSamples UserSample[]
+  rawMaterials RawMaterial[]
+  segmentationModels SegmentationModel[]
+  userSegments UserSegment[]
+  userProfiles UserProfile[]
+  simulatedRoles SimulatedRole[]
+  roleSimulations RoleSimulation[]
+  llmAnalysisRuns LlmAnalysisRun[]
+  clarificationSessions RequirementClarificationSession[]
+}
+
+model UserSample {
+  id                String            @id @default(cuid())
+  projectId         String
+  sampleCode        String
+  displayName       String
+  sampleType        UserSampleType
+  attributes        Json?
+  behaviorSummary   String?           @db.Text
+  jobs              String?           @db.Text
+  goals             String?           @db.Text
+  pains             String?           @db.Text
+  quotes            String?           @db.Text
+  sourceType        RawMaterialType?
+  sourceDescription String?           @db.Text
+  allowLlmContext   Boolean           @default(true)
+  status            UserInsightStatus @default(DRAFT)
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  project           Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  rawMaterials      RawMaterial[]
+  evidences         SampleEvidence[]
+  segmentLinks      SegmentSample[]
+
+  @@unique([projectId, sampleCode])
+  @@index([projectId, status, updatedAt])
+  @@index([sampleType])
+}
+
+model RawMaterial {
+  id                String          @id @default(cuid())
+  projectId         String
+  sampleId          String
+  title             String
+  materialType      RawMaterialType @default(OTHER)
+  content           String?         @db.LongText
+  fileName          String?
+  filePath          String?
+  fileType          String?
+  fileSize          Int?
+  fileHash          String?
+  sourceDescription String?         @db.Text
+  allowLlmContext   Boolean         @default(true)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  project           Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sample            UserSample      @relation(fields: [sampleId], references: [id], onDelete: Cascade)
+  evidences         SampleEvidence[]
+
+  @@index([projectId, materialType])
+  @@index([sampleId, createdAt])
+  @@index([fileHash])
+}
+
+model SampleEvidence {
+  id                String          @id @default(cuid())
+  sampleId          String
+  rawMaterialId     String?
+  sourceType        RawMaterialType?
+  sourceDescription String?         @db.Text
+  quoteOrSummary    String          @db.LongText
+  evidenceKind      EvidenceKind    @default(FACT)
+  timeRange         String?
+  confidence        Float?
+  createdAt         DateTime        @default(now())
+
+  sample            UserSample      @relation(fields: [sampleId], references: [id], onDelete: Cascade)
+  rawMaterial       RawMaterial?    @relation(fields: [rawMaterialId], references: [id], onDelete: SetNull)
+
+  @@index([sampleId, evidenceKind])
+  @@index([rawMaterialId])
+}
+
+model SegmentationModel {
+  id                   String                   @id @default(cuid())
+  projectId            String
+  name                 String
+  purpose              String                   @db.Text
+  method               String                   @db.Text
+  scope                String                   @db.Text
+  relationType         SegmentationRelationType @default(OVERLAPPING)
+  updateCycle          String?                  @db.Text
+  evidenceRequirements String?                  @db.Text
+  qualityCriteria      String                   @db.Text
+  confidence           Float?
+  status               UserInsightStatus        @default(DRAFT)
+  version              Int                      @default(1)
+  createdAt            DateTime                 @default(now())
+  updatedAt            DateTime                 @updatedAt
+
+  project              Project                  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  segments             UserSegment[]
+  profiles             UserProfile[]            @relation("ModelProfiles")
+
+  @@index([projectId, status, updatedAt])
+}
+
+model UserSegment {
+  id                   String            @id @default(cuid())
+  projectId            String
+  modelId              String
+  name                 String
+  sourceType           SegmentSource     @default(MANUAL)
+  definitionRules      String            @db.Text
+  representativeTraits String?           @db.Text
+  evidenceSummary      String?           @db.Text
+  jobs                 String?           @db.Text
+  pains                String?           @db.Text
+  opportunities        String?           @db.Text
+  operationStrategy    String?           @db.Text
+  requirementStrategy  String?           @db.Text
+  risks                String?           @db.Text
+  sizeEstimate         String?           @db.Text
+  confidence           Float?
+  status               UserInsightStatus @default(DRAFT)
+  llmRunId             String?
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+
+  project              Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  model                SegmentationModel @relation(fields: [modelId], references: [id], onDelete: Cascade)
+  sampleLinks          SegmentSample[]
+  profiles             UserProfile[]     @relation("SegmentProfiles")
+  simulatedRoles       SimulatedRole[]    @relation("SegmentRoles")
+  roleSimulations      RoleSimulation[]   @relation("SegmentSimulations")
+
+  @@index([projectId, status, updatedAt])
+  @@index([modelId, status])
+  @@index([llmRunId])
+}
+
+model SegmentSample {
+  segmentId   String
+  sampleId    String
+  matchReason String?                 @db.Text
+  confidence  Float?
+  assignedBy  SegmentAssignmentSource @default(MANUAL)
+  createdAt   DateTime                @default(now())
+
+  segment     UserSegment             @relation(fields: [segmentId], references: [id], onDelete: Cascade)
+  sample      UserSample              @relation(fields: [sampleId], references: [id], onDelete: Cascade)
+
+  @@id([segmentId, sampleId])
+  @@index([sampleId])
+}
+
+model UserProfile {
+  id                    String             @id @default(cuid())
+  projectId             String
+  sourceSegmentId       String?
+  sourceModelId         String?
+  name                  String
+  type                  UserProfileType    @default(RESEARCH)
+  summary               String?            @db.Text
+  groupTraits           String?            @db.Text
+  background            String?            @db.Text
+  jtbd                  String?            @db.Text
+  goals                 String?            @db.Text
+  pains                 String?            @db.Text
+  behaviors             String?            @db.Text
+  triggers              String?            @db.Text
+  successCriteria       String?            @db.Text
+  objections            String?            @db.Text
+  productImplications   String?            @db.Text
+  operationImplications String?            @db.Text
+  evidenceSummary       String?            @db.Text
+  assumptions           String?            @db.Text
+  boundaries            String?            @db.Text
+  confidence            Float?
+  status                UserInsightStatus  @default(DRAFT)
+  version               Int                @default(1)
+  llmRunId              String?
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  project               Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sourceSegment         UserSegment?       @relation("SegmentProfiles", fields: [sourceSegmentId], references: [id], onDelete: SetNull)
+  sourceModel           SegmentationModel? @relation("ModelProfiles", fields: [sourceModelId], references: [id], onDelete: SetNull)
+  evidences             ProfileEvidence[]
+  simulatedRoles        SimulatedRole[]
+  roleSimulations       RoleSimulation[]   @relation("ProfileSimulations")
+
+  @@index([projectId, status, updatedAt])
+  @@index([sourceSegmentId])
+  @@index([sourceModelId])
+  @@index([llmRunId])
+}
+
+model ProfileEvidence {
+  id                String       @id @default(cuid())
+  profileId         String
+  sourceType        RawMaterialType?
+  sourceDescription String?      @db.Text
+  sampleSize        Int?
+  timeRange         String?
+  quoteOrSummary    String       @db.LongText
+  supportedClaim    String?      @db.Text
+  confidence        Float?
+  evidenceKind      EvidenceKind @default(FACT)
+  createdAt         DateTime     @default(now())
+
+  profile           UserProfile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId, evidenceKind])
+}
+
+model SimulatedRole {
+  id                   String            @id @default(cuid())
+  projectId            String
+  name                 String
+  sourceProfileId      String
+  sourceSegmentId      String?
+  roleType             SimulatedRoleType @default(TYPICAL_ROLE)
+  description          String?           @db.Text
+  goals                String?           @db.Text
+  pains                String?           @db.Text
+  likelyQuestions      String?           @db.Text
+  likelyObjections     String?           @db.Text
+  acceptanceConditions String?           @db.Text
+  validationQuestions  String?           @db.Text
+  confidence           Float?
+  status               UserInsightStatus @default(DRAFT)
+  llmRunId             String?
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+
+  project              Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sourceProfile        UserProfile       @relation(fields: [sourceProfileId], references: [id], onDelete: Cascade)
+  sourceSegment        UserSegment?      @relation("SegmentRoles", fields: [sourceSegmentId], references: [id], onDelete: SetNull)
+  roleSimulations      RoleSimulation[]
+
+  @@index([projectId, status, updatedAt])
+  @@index([sourceProfileId])
+  @@index([sourceSegmentId])
+  @@index([llmRunId])
+}
+
+model RoleSimulation {
+  id                   String         @id @default(cuid())
+  projectId            String
+  profileId            String
+  segmentId            String
+  simulatedRoleId      String?
+  segmentationModelIds Json?
+  scenarioType         String
+  scenarioDescription  String?        @db.Text
+  goal                 String?        @db.Text
+  constraints          String?        @db.Text
+  purpose              String?        @db.Text
+  output               Json?
+  evidenceNotes        String?        @db.Text
+  assumptionNotes      String?        @db.Text
+  llmRunId             String?
+  createdAt            DateTime       @default(now())
+
+  project              Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  profile              UserProfile    @relation("ProfileSimulations", fields: [profileId], references: [id], onDelete: Cascade)
+  segment              UserSegment    @relation("SegmentSimulations", fields: [segmentId], references: [id], onDelete: Cascade)
+  simulatedRole        SimulatedRole? @relation(fields: [simulatedRoleId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, createdAt])
+  @@index([profileId])
+  @@index([segmentId])
+  @@index([simulatedRoleId])
+  @@index([llmRunId])
+}
+
+model LlmAnalysisRun {
+  id                  String                 @id @default(cuid())
+  projectId           String
+  taskType            UserInsightLlmTaskType
+  provider            String
+  model               String
+  promptVersion       String
+  inputSampleIds      Json?
+  inputRawMaterialIds Json?
+  inputSegmentIds     Json?
+  inputProfileIds     Json?
+  inputSummary        String?                @db.LongText
+  confirmedBeforeSend Boolean                @default(false)
+  confirmationSnapshot Json?
+  output              Json?
+  status              UserInsightStatus      @default(DRAFT)
+  humanEdited         Boolean                @default(false)
+  confirmedBy         String?
+  confirmedAt         DateTime?
+  createdAt           DateTime               @default(now())
+
+  project             Project                @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, taskType, createdAt])
+  @@index([status])
+}
+
+model ProjectModule {
+  id          String   @id @default(cuid())
+  projectId   String
+  name        String
+  description String?  @db.Text
+  sortOrder   Int      @default(0)
+  archivedAt  DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  requirements Requirement[]
+  analyses    RequirementAnalysis[]
+  documents   Document[]
+
+  @@unique([projectId, name])
+  @@index([projectId, sortOrder])
+}
+
+model Requirement {
+  id          String            @id @default(cuid())
+  projectId   String
+  moduleId    String?
+  title       String
+  description String?           @db.Text
+  status      RequirementStatus @default(BACKLOG)
+  priority    Int               @default(0)
+  targetVersion String?
+  completedAt DateTime?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  project     Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  module      ProjectModule?    @relation(fields: [moduleId], references: [id], onDelete: SetNull)
+  prdLinks    PrdRequirement[]
+  analyses    RequirementAnalysis[]
+  clarificationSessions RequirementClarificationSession[]
+
+  @@index([projectId, status])
+  @@index([moduleId])
+}
+
+model RequirementAnalysis {
+  id             String                    @id @default(cuid())
+  projectId      String
+  requirementId  String?
+  moduleId       String?
+  title          String
+  moduleName     String
+  sourceOptions  Json
+  typeOptions    Json
+  targetVersion  String?
+  urgency        String
+  linkHistory    Boolean                   @default(false)
+  supplemental   String?                   @db.Text
+  answers        Json?
+  status         RequirementAnalysisStatus @default(DRAFT)
+  analysisPriority String?
+  riskTags       Json?
+  extractKnowledge Boolean                 @default(false)
+  createdAt      DateTime                  @default(now())
+  updatedAt      DateTime                  @updatedAt
+
+  project        Project                   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  requirement    Requirement?              @relation(fields: [requirementId], references: [id], onDelete: SetNull)
+  module         ProjectModule?            @relation(fields: [moduleId], references: [id], onDelete: SetNull)
+  artifacts      RequirementAnalysisArtifact[]
+  clarificationSessions RequirementClarificationSession[]
+  decisionPackages RequirementDecisionPackage[]
+
+  @@index([projectId, status, updatedAt], map: "ReqAnalysis_project_status_updated_idx")
+  @@index([requirementId], map: "ReqAnalysis_requirement_idx")
+  @@index([moduleId], map: "ReqAnalysis_module_idx")
+}
+
+model RequirementAnalysisArtifact {
+  id          String                          @id @default(cuid())
+  analysisId  String
+  artifactType RequirementAnalysisArtifactType
+  tool        PrototypeTool?
+  title       String
+  content     String                          @db.LongText
+  structured  Json?
+  version     Int                             @default(1)
+  createdAt   DateTime                        @default(now())
+
+  analysis    RequirementAnalysis             @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+
+  @@index([analysisId, artifactType, createdAt], map: "ReqAnalysisArtifact_analysis_type_created_idx")
+}
+
+model RequirementClarificationSession {
+  id                           String                                  @id @default(cuid())
+  projectId                    String
+  requirementId                String?
+  analysisId                   String?
+  title                        String
+  sessionStatus                RequirementClarificationSessionStatus   @default(DRAFT)
+  readinessStatus              RequirementClarificationReadinessStatus @default(NEEDS_CONTEXT)
+  readinessScore               Float                                   @default(0)
+  useKnowledgeContext          Boolean                                 @default(true)
+  manualContext                String?                                 @db.LongText
+  selectedUserSegmentIds       Json?
+  selectedUserProfileIds       Json?
+  selectedSegmentationModelIds Json?
+  businessGoal                 String?                                 @db.Text
+  projectGoal                  String?                                 @db.Text
+  featureGoal                  String?                                 @db.Text
+  riskTags                     Json?
+  summary                      String?                                 @db.LongText
+  workflowState                Json?
+  createdAt                    DateTime                                @default(now())
+  updatedAt                    DateTime                                @updatedAt
+
+  project                      Project                                 @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  requirement                  Requirement?                            @relation(fields: [requirementId], references: [id], onDelete: SetNull)
+  analysis                     RequirementAnalysis?                    @relation(fields: [analysisId], references: [id], onDelete: SetNull)
+  turns                        RequirementClarificationTurn[]
+  slots                        RequirementClarificationSlot[]
+  sources                      RequirementClarificationSource[]
+  conflicts                    RequirementClarificationConflict[]
+  decisionPackages             RequirementDecisionPackage[]
+
+  @@index([projectId, sessionStatus, updatedAt])
+  @@index([projectId, readinessStatus, updatedAt])
+  @@index([requirementId])
+  @@index([analysisId])
+}
+
+model RequirementClarificationTurn {
+  id                   String                          @id @default(cuid())
+  sessionId            String
+  turnIndex            Int
+  role                 RequirementClarificationTurnRole
+  content              String                          @db.LongText
+  questionDimension    String?
+  questionWhy          String?                         @db.Text
+  structuredExtraction Json?
+  sourceRefs           Json?
+  readinessBefore      String?
+  readinessAfter       String?
+  skippedReason        String?                         @db.Text
+  aiExecutionLogId     String?
+  createdAt            DateTime                        @default(now())
+
+  session              RequirementClarificationSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  aiExecutionLog       AiExecutionLog?                 @relation(fields: [aiExecutionLogId], references: [id], onDelete: SetNull)
+
+  @@unique([sessionId, turnIndex])
+  @@index([sessionId, createdAt])
+  @@index([aiExecutionLogId])
+}
+
+model RequirementClarificationSlot {
+  id         String                             @id @default(cuid())
+  sessionId  String
+  dimension  String
+  value      Json?
+  confidence Float?
+  source     String                             @default("pending")
+  status     RequirementClarificationSlotStatus @default(MISSING)
+  isHardGate Boolean                            @default(false)
+  updatedAt  DateTime                           @updatedAt
+
+  session    RequirementClarificationSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, dimension])
+  @@index([sessionId, status])
+}
+
+model RequirementClarificationSource {
+  id                String                          @id @default(cuid())
+  sessionId         String
+  sourceType        String
+  sourceId          String?
+  title             String
+  excerpt           String?                         @db.LongText
+  relevance         Float?
+  includedInContext Boolean                         @default(true)
+  metadata          Json?
+  createdAt         DateTime                        @default(now())
+
+  session           RequirementClarificationSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, sourceType])
+  @@index([sourceId])
+}
+
+model RequirementClarificationConflict {
+  id            String                                @id @default(cuid())
+  sessionId     String
+  sourceType    String
+  sourceId      String?
+  conflictLevel RequirementClarificationConflictLevel @default(NON_BLOCKING)
+  description   String                                @db.Text
+  action        String?
+  reason        String?                               @db.Text
+  resolvedAt    DateTime?
+  createdAt     DateTime                              @default(now())
+
+  session       RequirementClarificationSession       @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, conflictLevel, resolvedAt])
+  @@index([sourceId])
+}
+
+model RequirementDecisionPackage {
+  id          String                           @id @default(cuid())
+  sessionId   String
+  analysisId  String?
+  decision    RequirementDecision
+  title       String
+  content     String                           @db.LongText
+  structured  Json?
+  status      RequirementDecisionPackageStatus @default(DRAFT)
+  confirmedAt DateTime?
+  createdAt   DateTime                         @default(now())
+
+  session     RequirementClarificationSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  analysis    RequirementAnalysis?             @relation(fields: [analysisId], references: [id], onDelete: SetNull)
+
+  @@index([sessionId, status, createdAt])
+  @@index([analysisId])
+}
+
+model PrdDocument {
+  id             String           @id @default(cuid())
+  projectId      String
+  title          String
+  status         PrdStatus        @default(DRAFT)
+  currentVersion Int              @default(1)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  project        Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  versions       PrdVersion[]
+  requirementLinks PrdRequirement[]
+  blocks         PrdBlock[]
+  comments       PrdComment[]
+
+  @@index([projectId, updatedAt])
+  @@index([projectId, status])
+}
+
+model PrdVersion {
+  id        String      @id @default(cuid())
+  prdId     String
+  version   Int
+  content   String      @db.LongText
+  blocksSnapshot Json?
+  summary   String?
+  createdBy String      @default("local-user")
+  createdAt DateTime    @default(now())
+
+  prd       PrdDocument @relation(fields: [prdId], references: [id], onDelete: Cascade)
+
+  @@unique([prdId, version])
+}
+
+model PrdBlock {
+  id        String      @id @default(cuid())
+  prdId     String
+  parentId  String?
+  type      String
+  content   Json
+  attrs     Json?
+  sortOrder Int
+  createdBy String      @default("local-user")
+  updatedBy String      @default("local-user")
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  prd       PrdDocument @relation(fields: [prdId], references: [id], onDelete: Cascade)
+
+  @@index([prdId, parentId, sortOrder])
+}
+
+model PrdComment {
+  id         String      @id @default(cuid())
+  prdId      String
+  blockId    String?
+  range      Json?
+  content    String      @db.Text
+  status     String      @default("OPEN")
+  createdBy  String      @default("local-user")
+  resolvedBy String?
+  resolvedAt DateTime?
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  prd        PrdDocument @relation(fields: [prdId], references: [id], onDelete: Cascade)
+
+  @@index([prdId, status])
+  @@index([blockId])
+}
+
+model PrdRequirement {
+  prdId         String
+  requirementId String
+  createdAt     DateTime    @default(now())
+
+  prd           PrdDocument @relation(fields: [prdId], references: [id], onDelete: Cascade)
+  requirement   Requirement @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+
+  @@id([prdId, requirementId])
+  @@index([requirementId])
+}
+
+model Document {
+  id              String         @id @default(cuid())
+  projectId       String
+  moduleId        String?
+  logicalName     String
+  fileType        String
+  currentVersion  Int            @default(1)
+  status          DocumentStatus @default(UPLOADED)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  project         Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  module          ProjectModule? @relation(fields: [moduleId], references: [id], onDelete: SetNull)
+  versions        DocumentVersion[]
+  chunks          DocumentChunk[]
+
+  @@index([projectId, status])
+  @@index([moduleId])
+}
+
+model DocumentVersion {
+  id              String         @id @default(cuid())
+  documentId      String
+  version         Int
+  fileName        String
+  filePath        String
+  fileHash        String
+  status          DocumentStatus @default(UPLOADED)
+  rawText         String?        @db.LongText
+  cleanedText     String?        @db.LongText
+  cleaningReport  Json?
+  parseError      String?        @db.Text
+  sourceVersionId String?
+  createdAt       DateTime       @default(now())
+
+  document        Document       @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  sourceVersion   DocumentVersion? @relation("DocumentVersionLineage", fields: [sourceVersionId], references: [id])
+  nextVersions    DocumentVersion[] @relation("DocumentVersionLineage")
+  chunks          DocumentChunk[]
+  changeSets      KnowledgeChangeSet[]
+  candidates      CandidateKnowledge[]
+
+  @@unique([documentId, version])
+  @@index([fileHash])
+}
+
+model DocumentChunk {
+  id                String          @id @default(uuid())
+  projectId         String
+  documentId        String
+  documentVersionId String
+  chunkIndex        Int
+  sectionPath       Json?
+  pageNumber        Int?
+  sourceType        String
+  content           String          @db.LongText
+  contentHash       String
+  tokenCount        Int
+  qdrantPointId     String?
+  indexStatus       VectorIndexStatus @default(PENDING)
+  indexError        String?         @db.Text
+  previousChunkId   String?
+  createdAt         DateTime        @default(now())
+
+  project           Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  document          Document        @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  documentVersion   DocumentVersion @relation(fields: [documentVersionId], references: [id], onDelete: Cascade)
+  previousChunk     DocumentChunk?  @relation("ChunkLineage", fields: [previousChunkId], references: [id])
+  nextChunks        DocumentChunk[] @relation("ChunkLineage")
+  sources           KnowledgeSource[]
+  candidateSources  CandidateKnowledgeSource[]
+
+  @@unique([documentVersionId, chunkIndex])
+  @@index([projectId, indexStatus])
+  @@index([documentId])
+  @@index([contentHash])
+}
+
+model CandidateKnowledge {
+  id                  String          @id @default(cuid())
+  projectId           String
+  documentVersionId   String?
+  knowledgeType       KnowledgeType
+  status              CandidateStatus @default(PENDING_CONFIRM)
+  title               String
+  content             String          @db.LongText
+  confidence          Float?
+  aiOutput            Json?
+  confirmedKnowledgeId String?        @unique
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  project             Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  documentVersion     DocumentVersion? @relation(fields: [documentVersionId], references: [id], onDelete: SetNull)
+  confirmedKnowledge  Knowledge?      @relation("CandidateConfirmedKnowledge", fields: [confirmedKnowledgeId], references: [id], onDelete: SetNull)
+  sources             CandidateKnowledgeSource[]
+
+  @@index([projectId, status, knowledgeType])
+}
+
+model CandidateKnowledgeSource {
+  candidateId String
+  chunkId     String
+  quote       String?            @db.Text
+  createdAt   DateTime           @default(now())
+
+  candidate   CandidateKnowledge @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  chunk       DocumentChunk      @relation(fields: [chunkId], references: [id], onDelete: Cascade)
+
+  @@id([candidateId, chunkId])
+  @@index([chunkId])
+}
+
+model Knowledge {
+  id               String          @id @default(uuid())
+  projectId        String
+  stableKey        String
+  knowledgeType    KnowledgeType
+  status           KnowledgeStatus @default(CONFIRMED)
+  title            String
+  currentVersion   Int             @default(1)
+  supersedesId     String?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  project          Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  supersedes       Knowledge?      @relation("KnowledgeReplacement", fields: [supersedesId], references: [id])
+  replacements     Knowledge[]     @relation("KnowledgeReplacement")
+  versions         KnowledgeVersion[]
+  outgoingLinks    KnowledgeRelation[] @relation("KnowledgeRelationFrom")
+  incomingLinks    KnowledgeRelation[] @relation("KnowledgeRelationTo")
+  conflictsCurrent KnowledgeConflict[] @relation("ConflictCurrent")
+  conflictsProposed KnowledgeConflict[] @relation("ConflictProposed")
+  confirmedCandidates CandidateKnowledge[] @relation("CandidateConfirmedKnowledge")
+
+  @@unique([projectId, stableKey])
+  @@index([projectId, status, knowledgeType])
+}
+
+model KnowledgeVersion {
+  id             String          @id @default(cuid())
+  knowledgeId    String
+  version        Int
+  title          String
+  content        String          @db.LongText
+  status         KnowledgeStatus
+  relatedModules Json?
+  relatedPages   Json?
+  metadata       Json?
+  qdrantPointId  String?
+  indexStatus    VectorIndexStatus @default(PENDING)
+  indexError     String?         @db.Text
+  changeItemId   String?
+  createdBy      String          @default("system")
+  createdAt      DateTime        @default(now())
+
+  knowledge      Knowledge       @relation(fields: [knowledgeId], references: [id], onDelete: Cascade)
+  sources        KnowledgeSource[]
+  changeItem     KnowledgeChangeItem? @relation(fields: [changeItemId], references: [id])
+
+  @@unique([knowledgeId, version])
+}
+
+model KnowledgeSource {
+  id                 String           @id @default(cuid())
+  knowledgeVersionId String
+  chunkId            String
+  quote              String?          @db.Text
+  createdAt          DateTime         @default(now())
+
+  knowledgeVersion   KnowledgeVersion @relation(fields: [knowledgeVersionId], references: [id], onDelete: Cascade)
+  chunk              DocumentChunk    @relation(fields: [chunkId], references: [id], onDelete: Cascade)
+
+  @@unique([knowledgeVersionId, chunkId])
+}
+
+model KnowledgeRelation {
+  id          String    @id @default(cuid())
+  fromId      String
+  toId        String
+  relationType String
+  confidence  Float?
+  createdAt   DateTime  @default(now())
+
+  from        Knowledge @relation("KnowledgeRelationFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  to          Knowledge @relation("KnowledgeRelationTo", fields: [toId], references: [id], onDelete: Cascade)
+
+  @@unique([fromId, toId, relationType])
+}
+
+model KnowledgeChangeSet {
+  id                String       @id @default(cuid())
+  projectId         String
+  documentVersionId String?
+  title             String
+  summary           String?      @db.Text
+  status            ReviewStatus @default(PENDING)
+  baseSnapshot      Json?
+  createdAt         DateTime     @default(now())
+  reviewedAt        DateTime?
+
+  project           Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  documentVersion   DocumentVersion? @relation(fields: [documentVersionId], references: [id])
+  items             KnowledgeChangeItem[]
+  conflicts         KnowledgeConflict[]
+  reviewActions     ReviewAction[]
+}
+
+model KnowledgeChangeItem {
+  id                String       @id @default(cuid())
+  changeSetId       String
+  knowledgeId       String?
+  changeType        ChangeType
+  knowledgeType     String
+  title             String
+  contentBefore     String?      @db.LongText
+  contentAfter      String?      @db.LongText
+  confidence        Float?
+  status            ReviewStatus @default(PENDING)
+  createdAt         DateTime     @default(now())
+
+  changeSet         KnowledgeChangeSet @relation(fields: [changeSetId], references: [id], onDelete: Cascade)
+  versions          KnowledgeVersion[]
+  conflicts         KnowledgeConflict[]
+
+  @@index([changeSetId, status])
+}
+
+model KnowledgeConflict {
+  id                  String         @id @default(cuid())
+  changeSetId         String
+  changeItemId        String?
+  currentKnowledgeId  String?
+  proposedKnowledgeId String?
+  conflictType        String
+  description         String         @db.Text
+  severity            String
+  status              ConflictStatus @default(OPEN)
+  resolution          String?        @db.Text
+  createdAt           DateTime       @default(now())
+  resolvedAt          DateTime?
+
+  changeSet           KnowledgeChangeSet @relation(fields: [changeSetId], references: [id], onDelete: Cascade)
+  changeItem          KnowledgeChangeItem? @relation(fields: [changeItemId], references: [id])
+  currentKnowledge    Knowledge?     @relation("ConflictCurrent", fields: [currentKnowledgeId], references: [id])
+  proposedKnowledge   Knowledge?     @relation("ConflictProposed", fields: [proposedKnowledgeId], references: [id])
+
+  @@index([changeSetId, status, severity])
+}
+
+model ReviewAction {
+  id          String    @id @default(cuid())
+  changeSetId String
+  action      String
+  actor       String    @default("owner")
+  payload     Json?
+  createdAt   DateTime  @default(now())
+
+  changeSet   KnowledgeChangeSet @relation(fields: [changeSetId], references: [id], onDelete: Cascade)
+}
+
+model RetrievalTestCase {
+  id              String   @id @default(cuid())
+  projectId       String
+  query           String   @db.Text
+  expectedIds     Json
+  notes           String?  @db.Text
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  project         Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  runs            RetrievalTestRun[]
+}
+
+model RetrievalTestRun {
+  id          String   @id @default(cuid())
+  testCaseId  String
+  resultIds   Json
+  metrics     Json
+  config      Json
+  createdAt   DateTime @default(now())
+
+  testCase    RetrievalTestCase @relation(fields: [testCaseId], references: [id], onDelete: Cascade)
+}
+
+model KnowledgeChatSession {
+  id          String    @id @default(cuid())
+  projectId   String
+  title       String    @default("知识对话")
+  position    Int       @default(0)
+  archivedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  messages    KnowledgeChatMessage[]
+
+  @@index([projectId, archivedAt, updatedAt])
+}
+
+model KnowledgeChatMessage {
+  id            String   @id @default(cuid())
+  sessionId     String
+  role          String
+  content       String   @db.LongText
+  sources       Json?
+  sourceNotes   Json?
+  followups     Json?
+  generated     Boolean  @default(false)
+  tokenEstimate Int      @default(0)
+  createdAt     DateTime @default(now())
+
+  session       KnowledgeChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt])
+}
+
+model AiExecutionLog {
+  id            String   @id @default(cuid())
+  taskType      String
+  provider      String
+  model         String
+  promptVersion String
+  inputRef      String?
+  output        Json?
+  error         String?  @db.Text
+  durationMs    Int?
+  createdAt     DateTime @default(now())
+
+  clarificationTurns RequirementClarificationTurn[]
+
+  @@index([taskType, createdAt])
+}

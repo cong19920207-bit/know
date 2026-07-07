@@ -1,0 +1,53 @@
+{
+  "name": "knowledge-workbench",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test-document-cleaning": "node --loader ./scripts/ts-path-loader.mjs --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/test-document-cleaning.mjs",
+    "test:e2e": "node scripts/e2e-runner.mjs",
+    "test:prd-blocks": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/test-prd-blocks.mjs",
+    "test:knowledge-change-analysis": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/test-knowledge-change-analysis.mjs",
+    "test:knowledge-update-analysis": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/test-knowledge-update-analysis.mjs",
+    "test:knowledge-trace": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/test-knowledge-trace.mjs",
+    "test:knowledge-trace-ui": "node scripts/test-knowledge-trace-ui.mjs",
+    "test:knowledge-update-ui": "node scripts/test-knowledge-update-ui.mjs",
+    "test:requirement-clarification": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/test-requirement-clarification.mjs",
+    "test:requirement-clarification-api": "node scripts/test-requirement-clarification-api.mjs",
+    "test:mock-ai": "node scripts/mock-ai.mjs",
+    "test:prompt-debug": "node --loader ./scripts/ts-path-loader.mjs --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/test-prompt-debug-catalog.mjs",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down"
+  },
+  "dependencies": {
+    "@prisma/adapter-mariadb": "^7.8.0",
+    "@prisma/client": "^7.8.0",
+    "highlight.js": "^11.11.1",
+    "iconv-lite": "^0.7.2",
+    "lucide-react": "^1.18.0",
+    "mammoth": "^1.12.0",
+    "mermaid": "^11.16.0",
+    "next": "16.2.9",
+    "pdf-parse": "^2.4.5",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.2.9",
+    "prisma": "^7.8.0",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  }
+}
